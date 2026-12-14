@@ -1,12 +1,14 @@
 {
   "name": "timezonepinner",
-  "description": "Per-site time zone testing for Firefox and Chrome",
+  "description": "Per-site time zone testing for Firefox, Chrome and Safari",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "engines": { "node": ">=22.18" },
   "scripts": {
     "build": "tsc && node scripts/build.mjs",
+    "safari": "npm run build && node scripts/safari.mjs",
+    "test:safari": "npm run safari -- --check",
     "test": "npm run build && node --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit"
   },
