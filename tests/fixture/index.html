@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Timezone Pinner · formatting check</title>
+<style>
+  body { margin: 10vh auto; padding: 1rem; max-width: 40rem; font: 1rem/1.6 system-ui; background: #f7f8f2; color: #142c2b }
+  dt { margin-top: 1.4rem; font-weight: bold }
+  dd { margin: 0; font-variant-numeric: tabular-nums }
+</style>
+<h1>Formatting check</h1>
+<p>Reload after changing the rule. Only the first two fields should change.</p>
+<dl>
+  <dt>Default zone</dt><dd id="zone"></dd>
+  <dt>Localized date</dt><dd id="local"></dd>
+  <dt>UTC reference</dt><dd id="utc"></dd>
+  <dt>Instant</dt><dd id="iso"></dd>
+</dl>
+<script>
+  const date = new Date('2026-01-01T04:30:00Z')
+  const format = { dateStyle: 'full', timeStyle: 'long' }
+  document.querySelector('#zone').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone
+  document.querySelector('#local').textContent = date.toLocaleString('en-US', format)
+  document.querySelector('#utc').textContent = date.toLocaleString('en-US', { ...format, timeZone: 'UTC' })
+  document.querySelector('#iso').textContent = date.toISOString()
+</script>
+</html>
