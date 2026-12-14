@@ -35,7 +35,9 @@ for (const target of ['chrome', 'firefox']) {
     const manifest = json('manifest.json')
     assert.deepEqual(manifest.host_permissions ?? [], [])
     assert.deepEqual(manifest.content_scripts ?? [], [])
-    assert.deepEqual(manifest.permissions.sort(), ['activeTab', 'scripting'])
+    assert.deepEqual(manifest.permissions.sort(), ['activeTab', 'scripting', 'storage'])
+    assert.equal(manifest.options_ui.open_in_tab, true)
+    assert.ok(readFileSync(dir + manifest.options_ui.page).length)
     for (const zone of json('zones.json')) {
       const rule = rules.registration('https://example.org/*', zone)
       assert.deepEqual(rule.matches, ['https://example.org/*'])

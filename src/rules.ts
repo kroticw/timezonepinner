@@ -1,3 +1,5 @@
+import type { Site } from './settings.js'
+
 type Rule = chrome.scripting.RegisteredContentScript
 
 export function sitePattern(url: string, subdomains: boolean): string | null {
@@ -43,16 +45,16 @@ export function zoneOf(rule: Rule): string {
   return path.slice(6, -3).replaceAll('~', '/')
 }
 
-export function conflict(pattern: string, rules: Rule[]): string | null {
+export function conflict(pattern: string, rules: Site[]): string | null {
   for (const rule of rules) {
-    const other = rule.matches?.[0]
+    const other = rule.pattern
     if (other && other !== pattern && overlap(pattern, other)) return other
   }
   return null
 }
 
-export function currentRule(url: string, rules: Rule[]): Rule | null {
+export function currentRule(url: string, rules: Site[]): Site | null {
   const pattern = sitePattern(url, false)
   if (!pattern) return null
-  return rules.find(rule => rule.matches?.some(other => overlap(pattern, other))) ?? null
+  return rules.find(rule => overlap(pattern, rule.pattern)) ?? null
 }

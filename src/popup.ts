@@ -1,17 +1,18 @@
-import { conflict, currentRule, registration, sitePattern, zoneOf } from './rules.js'
+import { conflict, currentRule, sitePattern } from './rules.js'
+import { activeRules, withRules, type Settings, type Site } from './settings.js'
+import { api, load, loadZones, save } from './store.js'
 
-type Rule = chrome.scripting.RegisteredContentScript
-const api = (globalThis as typeof globalThis & { browser?: typeof chrome }).browser ?? chrome
 const editor = document.querySelector<HTMLFormElement>('#editor')!
 const site = document.querySelector<HTMLElement>('#site')!
 const zone = document.querySelector<HTMLSelectElement>('#zone')!
 const children = document.querySelector<HTMLInputElement>('#subdomains')!
-const save = document.querySelector<HTMLButtonElement>('#save')!
+const submit = document.querySelector<HTMLButtonElement>('#save')!
 const status = document.querySelector<HTMLElement>('#status')!
 const preview = document.querySelector<HTMLElement>('#preview')!
 const list = document.querySelector<HTMLUListElement>('#rules')!
 let url = ''
-let saved: Rule[] = []
+let saved: Settings
+let zones: string[]
 
 function report(message: string, error = false) {
   status.textContent = message
@@ -29,105 +30,80 @@ function showPreview() {
   }).format()
 }
 
-async function remove(rule: Rule, button: HTMLButtonElement) {
-  button.disabled = true
+async function commit(rules: Site[]) {
+  editor.inert = list.inert = true
   try {
-    await api.scripting.unregisterContentScripts({ ids: [rule.id] })
-    await api.permissions.remove({ origins: rule.matches! })
-    report('Rule removed. Reload any open pages to clear the preview.')
+    const result = await save(api, zones, saved, withRules(saved, rules))
+    saved = result.settings
+    render()
+    report(result.warning || 'Saved. Reload open pages to apply changes.', !!result.warning)
   } catch (error) {
     fail(error)
   } finally {
-    await refresh()
+    editor.inert = list.inert = false
   }
 }
 
-async function refresh() {
-  saved = await api.scripting.getRegisteredContentScripts()
-  const current = currentRule(url, saved)
+function render() {
+  const active = new Set(activeRules(saved))
+  const current = currentRule(url, saved.rules)
   const exact = sitePattern(url, false)
   editor.hidden = !exact
   if (exact) {
-    site.textContent = (current?.matches?.[0] ?? exact).slice(0, -2)
-    children.checked = current?.matches?.[0]?.includes('*.') ?? false
+    site.textContent = (current?.pattern ?? exact).slice(0, -2)
+    children.checked = current?.pattern?.includes('*.') ?? false
     children.disabled = !!current || !sitePattern(url, true)
-    save.textContent = current ? 'Update rule' : 'Apply to site'
-    zone.value = current ? zoneOf(current) : 'UTC'
+    submit.textContent = current ? 'Update rule' : 'Apply to site'
+    zone.value = current?.zone ?? 'UTC'
     showPreview()
   }
   list.replaceChildren()
-  for (const rule of saved) {
-    const pattern = rule.matches![0]!
+  for (const rule of saved.rules) {
+    const pattern = rule.pattern
     const entry = document.createElement('li')
     const name = document.createElement('span')
     name.textContent = pattern.slice(0, -2)
     const detail = document.createElement('small')
-    detail.textContent = zoneOf(rule)
+    detail.textContent = rule.zone + (active.has(rule) ? '' : ' · Paused')
     name.append(detail)
     const button = document.createElement('button')
     button.textContent = 'Remove'
     button.setAttribute('aria-label', 'Remove ' + name.firstChild!.textContent)
-    button.onclick = () => remove(rule, button).catch(fail)
+    button.onclick = () => commit(saved.rules.filter(r => r !== rule))
     entry.append(name, button)
     list.append(entry)
   }
-  if (!saved.length) {
+  if (!saved.rules.length) {
     const empty = document.createElement('li')
     empty.textContent = 'No sites added yet.'
     list.append(empty)
   }
 }
 
-editor.onsubmit = async event => {
+document.querySelector<HTMLButtonElement>('#options')!.onclick = () => api.runtime.openOptionsPage().catch(fail)
+
+editor.onsubmit = event => {
   event.preventDefault()
-  const existing = currentRule(url, saved)
-  const pattern = existing?.matches?.[0] ?? sitePattern(url, children.checked)
+  const existing = currentRule(url, saved.rules)
+  const pattern = existing?.pattern ?? sitePattern(url, children.checked)
   if (!pattern || !zone.value) return
-  const other = conflict(pattern, saved)
-  if (other) return report('Remove the overlapping rule for ' + other + ' first.', true)
-  const rule = registration(pattern, zone.value)
-  const access = { origins: [pattern] }
-  save.disabled = true
-  try {
-    if (!await api.permissions.request(access)) {
-      report('Site access was declined. No changes made.', true)
-      return
-    }
-    if (existing) {
-      await api.scripting.updateContentScripts([rule])
-    } else {
-      try {
-        await api.scripting.registerContentScripts([rule])
-      } catch (error) {
-        await api.permissions.remove(access)
-        throw error
-      }
-    }
-    await refresh()
-    report('Saved. Reload the page to see the preview.')
-  } catch (error) {
-    fail(error)
-  } finally {
-    save.disabled = false
-  }
+  const other = conflict(pattern, saved.rules)
+  if (other) return report('Edit the overlapping rule for ' + other + ' in settings.', true)
+  const updated = existing
+    ? saved.rules.map(r => r === existing ? { ...r, zone: zone.value } : r)
+    : [...saved.rules, { pattern, zone: zone.value, group: '', enabled: true }]
+  void commit(updated)
 }
 
 async function init() {
   const [tab] = await api.tabs.query({ active: true, currentWindow: true })
   url = tab?.url ?? ''
-  const response = await fetch('zones.json')
-  const zones: string[] = await response.json()
-  for (const id of zones) {
-    try {
-      new Intl.DateTimeFormat(undefined, { timeZone: id })
-      zone.add(new Option(id.replaceAll('_', ' '), id))
-    } catch (error) {
-      if (!(error instanceof RangeError)) throw error
-    }
-  }
+  zones = await loadZones(zone)
+  saved = await load(api, zones)
   zone.onchange = showPreview
-  await refresh()
-  report(editor.hidden ? 'Open an HTTP or HTTPS site to add a rule.' : 'Site access covers every port on the selected scheme.')
+  render()
+  if (!saved.enabled) report('All previews are paused. Resume them in settings.')
+  else report(editor.hidden ? 'Use ⚙ to add sites without opening them.' : 'Site access covers every port on the selected scheme.')
 }
 
 init().catch(fail)

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Site rules · Timezone Pinner</title>
+  <link rel="stylesheet" href="options.css">
+  <script type="module" src="options.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <svg aria-hidden="true" width="30" height="34" viewBox="0 0 30 34" fill="none">
+        <path d="M15 33C11 29 1 21 1 14a14 14 0 0 1 28 0c0 7-10 15-14 19Z" fill="#bef475"/>
+        <path d="M15 7v7l5 3" stroke="#142c2b" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <strong>Timezone Pinner</strong>
+      <button id="master" role="switch" aria-checked="false" aria-label="Enable all previews" disabled>Loading…</button>
+    </div>
+  </header>
+  <main class="wrap" inert>
+    <div class="bar heading">
+      <h1>Site rules</h1>
+      <button id="import">Import JSON</button>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+      <button id="export">Export JSON</button>
+    </div>
+    <div class="columns">
+      <form id="editor">
+        <div class="bar">
+          <h2 id="title">Add sites</h2>
+          <button type="button" class="link" id="cancel" hidden>Cancel</button>
+        </div>
+        <label for="sites" id="label">Domains</label>
+        <textarea id="sites" rows="4" placeholder="example.org&#10;shop.example.net" required spellcheck="false" autocapitalize="off" aria-describedby="hint"></textarea>
+        <small id="hint">One per line. Defaults to HTTPS on all ports.</small>
+        <label class="bar scope"><input type="checkbox" id="subdomains"> Include subdomains</label>
+        <label for="zone">Time zone</label>
+        <select id="zone" required></select>
+        <div class="bar clock">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="16" cy="16" r="14" opacity=".35"/>
+            <path id="hour" d="M16 16V9"/><path id="minute" d="M16 16V5"/>
+          </svg>
+          <output id="preview" for="zone"></output>
+        </div>
+        <label for="group">Group <span>Optional</span></label>
+        <input id="group" list="groups" maxlength="64" placeholder="Choose or name a group" autocomplete="off">
+        <datalist id="groups"></datalist>
+        <button class="primary" id="save">Add rules</button>
+      </form>
+      <section aria-label="Saved rules">
+        <div class="bar toolbar">
+          <input type="search" id="search" aria-label="Filter rules" placeholder="Search domains, groups or time zones">
+          <strong id="count"></strong>
+        </div>
+        <div id="list"></div>
+      </section>
+    </div>
+  </main>
+  <p role="status" id="status">Loading rules…</p>
+  <dialog aria-labelledby="review">
+    <h2 id="review">Review import</h2>
+    <p id="summary"></p>
+    <ul id="incoming"></ul>
+    <div class="bar">
+      <button id="dismiss">Cancel</button>
+      <button id="confirm" class="primary">Import rules</button>
+    </div>
+  </dialog>
+</body>
+</html>

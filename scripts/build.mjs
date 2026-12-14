@@ -23,12 +23,13 @@ for (const target of ['chrome', 'firefox']) {
   } : { minimum_chrome_version: '102' }
   const manifest = {
     manifest_version: 3, name: 'Timezone Pinner', version, description, ...platform,
-    permissions: ['activeTab', 'scripting'],
+    permissions: ['activeTab', 'scripting', 'storage'],
+    options_ui: { page: 'options.html', open_in_tab: true },
     optional_host_permissions: ['https://*/*', 'http://*/*'],
     action: { default_popup: 'popup.html', default_title: 'Timezone Pinner' }
   }
   await writeFile(dir + '/manifest.json', JSON.stringify(manifest, null, 2))
-  for (const file of ['popup.html', 'popup.css', 'popup.js', 'rules.js']) {
+  for (const file of ['popup.html', 'popup.css', 'popup.js', 'options.html', 'options.css', 'options.js', 'rules.js', 'settings.js', 'store.js']) {
     await copyFile((file.endsWith('.js') ? '.build/' : 'src/') + file, dir + '/' + file)
   }
   await copyFile('LICENSE', dir + '/LICENSE')
