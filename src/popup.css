@@ -2,7 +2,8 @@
 body { margin: 0; width: 354px; background: #f7f8f2; color: #142c2b; font: 14px/1.45 system-ui, sans-serif }
 header { display: flex; align-items: center; gap: 10px; padding: 18px 20px; background: #142c2b; color: white }
 header strong { font-size: 20px; letter-spacing: -.6px }
-header span { margin-left: auto; font-size: 12px; color: #c3d5ce }
+#options { margin-left: auto; font-size: 24px; color: white; line-height: 1 }
+#options:hover { background: #31514c }
 main { padding: 18px 20px }
 #site { display: block; font-size: 16px; font-weight: 650; overflow-wrap: anywhere }
 button, select { font: inherit; border-radius: 9px; cursor: pointer }

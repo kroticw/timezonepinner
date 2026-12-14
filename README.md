@@ -16,6 +16,25 @@ The test command builds both extensions before running the suite. Run `npm run b
 - **Chrome 102+** — open `chrome://extensions`, enable Developer mode, select **Load unpacked** and choose `dist/chrome`.
 - **Firefox 142+** — open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `dist/firefox/manifest.json`. Firefox removes the temporary installation on restart.
 
+## Manage rules without visiting sites
+
+1. Open the extension and click the gear (**Manage rules**). The settings page works even when the current tab cannot run extensions.
+2. Enter one domain per line. A bare domain uses HTTPS. Use an explicit `http://` prefix for HTTP. Omit paths, queries and credentials. Rules cover all ports on the chosen scheme.
+3. Choose a time zone. To manage several sites together, type the same group name for each or paste them together. **Include subdomains** applies to every line. A leading `*.` applies to just that line. Both include the base host.
+4. Click **Add rules** and approve the requested sites. Reload any matching tabs that are already open.
+
+For example, paste these three lines to add two HTTPS scopes and one local HTTP scope.
+
+```text
+example.org
+*.example.net
+http://localhost
+```
+
+Search by domain, group or time zone. **Edit** changes an individual rule, including its scope and group. **Set zone** affects the whole group even when search hides some members. Pause a site, a group or all previews without losing individual switches. Duplicate or overlapping scopes, including paused ones, block the entire batch.
+
+**Export JSON** saves your domains, groups, time zones and switches locally. Keep this file private. In another browser, choose **Import JSON**, review the list and confirm. Import accepts version 1 files up to 1 MiB. If the destination has no rules, import restores all settings. Otherwise, new rules are appended, retaining the current global switch and the state of existing groups. Resolve scope conflicts before importing.
+
 ## Try it locally
 
 Run the following command from the project root.
@@ -39,11 +58,12 @@ The preview leaves the clock, timestamps, local date constructors and getters, `
 ## Permissions and privacy
 
 - `activeTab` provides the current address when you open the popup. Rules retain the scheme and hostname only. They cover every port on that scheme and host.
-- `scripting` registers one packaged formatter per rule. The browser stores these registrations. A page can observe the formatting change. The extension never writes its rule list to page storage.
-- HTTP and HTTPS host permissions are optional. The popup requests access to the selected host scope. Subdomain rules include the base host. Remove an overlapping rule before changing the scope.
+- `scripting` registers one packaged formatter per active rule. The browser stores these registrations. A page can observe the formatting change. The extension never writes its rule list to page storage.
+- `storage` saves rules and switches in the extension's local browser profile. Existing registrations from 0.1.0 in the same installation are read automatically and stored on the first change.
+- HTTP and HTTPS host permissions are optional. Saving or activating rules can prompt for site access. Pausing keeps existing permissions. Removing a rule requests removal of its host permission.
 - All code and zone data are packaged locally. The extension has no analytics, remote code, header rewriting or background service.
 
-The browser controls site access independently. If you revoke access outside the extension, reapply or remove the saved rule in the popup.
+The browser controls site access independently. If you revoke access outside the extension, switch the rule off and on in settings to request access again.
 
 ## License
 
